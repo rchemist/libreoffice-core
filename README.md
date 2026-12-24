@@ -1,3 +1,20 @@
+> [!NOTE]
+> **DoorWest's fork of LibreOffice.** This is not an official LibreOffice repository, and The Document
+> Foundation does not make or endorse it. The original project is
+> [LibreOffice/core](https://github.com/LibreOffice/core) ([libreoffice.org](https://www.libreoffice.org/)).
+>
+> [DoorWest](https://github.com/rchemist/doorwest) for Windows uses it to build one file, `program\sclo.dll`
+> (the Calc library). Every other LibreOffice file in DoorWest comes unchanged from the official release.
+>
+> - Base: tag `libreoffice-26.8.3.1` (`861effc5289d539f15c4c18d1ba8579ffd78728b`)
+> - Change: one statement in `ScModelObj::paintTile` (`sc/source/ui/unoobj/docuno.cxx`), which sizes the tile
+>   device so that sheets drawn through LibreOfficeKit on Windows do not come out black
+> - Build: [`apps/desktop/engine/windows`](https://github.com/rchemist/doorwest/tree/main/apps/desktop/engine/windows)
+>   in the DoorWest repository
+> - License: Mozilla Public License 2.0, the same as LibreOffice
+>
+> Please report DoorWest problems to the DoorWest repository, not to LibreOffice.
+
 # LibreOffice
 [![Coverity Scan Build Status](https://scan.coverity.com/projects/211/badge.svg)](https://scan.coverity.com/projects/211) [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/307/badge)](https://www.bestpractices.dev/projects/307) [![Translation status](https://weblate.documentfoundation.org/widgets/libo_ui-master/-/svg-badge.svg)](https://weblate.documentfoundation.org/engage/libo_ui-master/?utm_source=widget)
 
