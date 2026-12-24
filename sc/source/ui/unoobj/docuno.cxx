@@ -607,6 +607,10 @@ void ScModelObj::paintTile( VirtualDevice& rDevice,
 
     pGridWindow->SetOutputSizePixel(Size(aDocSize.Width() * pViewData->GetPPTX(), aDocSize.Height() * pViewData->GetPPTY()));
 
+    // DoorWest: the Windows VCL backend does not size the tile device from the LOK buffer, so
+    // it stays 1x1 and sheets come out black. Size it here, as SdXImpressDocument::paintTile does.
+    rDevice.SetOutputSizePixel( Size(nOutputWidth, nOutputHeight), /*bErase*/false );
+
     pGridWindow->PaintTile( rDevice, nOutputWidth, nOutputHeight,
                             nTilePosX, nTilePosY, nTileWidth, nTileHeight,
                             nTiledRenderingAreaEndCol, nTiledRenderingAreaEndRow );
