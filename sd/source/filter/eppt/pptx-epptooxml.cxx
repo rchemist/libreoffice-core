@@ -40,6 +40,7 @@
 
 #include <map>
 #include <o3tl/safeint.hxx>
+#include <comphelper/scopeguard.hxx>
 #include <comphelper/sequenceashashmap.hxx>
 #include <comphelper/storagehelper.hxx>
 #include <comphelper/string.hxx>
@@ -2419,8 +2420,30 @@ void PowerPointExport::ImplWritePPTXLayout(sal_Int32 nOffset, sal_uInt32 nMaster
 {
     SAL_INFO("sd.eppt", "write layout: " << nOffset);
 
+    if (mLayoutInfo[ nOffset ].mnFileIdArray.size() < mnMasterPages)
+    {
+        mLayoutInfo[ nOffset ].mnFileIdArray.resize(mnMasterPages);
+    }
+
+    if (mLayoutInfo[ nOffset ].mnFileIdArray[ nMasterNum ] != 0)
+        return;
+
+    // The slide below only serves to lay out the placeholders of this layout. Keep it out of
+    // the undo history: a recorded removal clears the redo stack and leaves a "Delete slides"
+    // action whose Undo adds the temporary slide to the presentation.
+    SdDrawDocument* pDoc = mXModel->GetDoc();
+    const bool bUndo = pDoc && pDoc->IsUndoEnabled();
+    if (bUndo)
+        pDoc->EnableUndo(false);
+    comphelper::ScopeGuard aRestoreUndo([pDoc, bUndo] {
+        if (bUndo)
+            pDoc->EnableUndo(true);
+    });
+
     Reference< drawing::XDrawPages > xDrawPages = mXModel->getDrawPages();
     Reference< drawing::XDrawPage > xSlide = xDrawPages->insertNewByIndex(xDrawPages->getCount());
+    // Declared after aRestoreUndo, so the slide is removed while undo is still off.
+    comphelper::ScopeGuard aRemoveSlide([&xDrawPages, &xSlide] { xDrawPages->remove(xSlide); });
 
 #if OSL_DEBUG_LEVEL >= 2
     if (xSlide.is())
@@ -2434,14 +2457,6 @@ void PowerPointExport::ImplWritePPTXLayout(sal_Int32 nOffset, sal_uInt32 nMaster
 #endif
     mXPagePropSet.set(xSlide, UNO_QUERY);
     mXShapes = xSlide;
-
-    if (mLayoutInfo[ nOffset ].mnFileIdArray.size() < mnMasterPages)
-    {
-        mLayoutInfo[ nOffset ].mnFileIdArray.resize(mnMasterPages);
-    }
-
-    if (mLayoutInfo[ nOffset ].mnFileIdArray[ nMasterNum ] != 0)
-        return;
 
     FSHelperPtr pFS
         = openFragmentStreamWithSerializer("ppt/slideLayouts/slideLayout" +
@@ -2481,8 +2496,6 @@ void PowerPointExport::ImplWritePPTXLayout(sal_Int32 nOffset, sal_uInt32 nMaster
     mLayoutInfo[ nOffset ].mnFileIdArray[ nMasterNum ] = mnLayoutFileIdMax;
 
     mnLayoutFileIdMax ++;
-
-    xDrawPages->remove(xSlide);
 
     pFS->endDocument();
 }
